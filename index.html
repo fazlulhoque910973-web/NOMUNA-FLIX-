@@ -1,1 +1,243 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NOMUNA FLIX</title>
 
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#05050c;color:#fff;font-family:Arial,sans-serif}
+.app{max-width:430px;min-height:100vh;margin:auto;background:#090914;padding-bottom:80px}
+header{position:sticky;top:0;z-index:2;background:#090914;padding:15px 18px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #252239}
+.brand{font-size:16px;font-weight:900;line-height:1.1}
+.brand span{color:#c448ff}
+.icon{background:#171627;color:white;border:1px solid #35304d;border-radius:12px;padding:8px 13px;font-size:20px}
+.screen{display:none;padding:16px}
+.screen.active{display:block}
+.hero{height:300px;border-radius:22px;padding:18px;position:relative;overflow:hidden;background:linear-gradient(145deg,#142e5a,#40135d 60%,#101024);border:1px solid #6e35a5}
+.planet{position:absolute;right:20px;top:30px;font-size:100px;filter:drop-shadow(0 0 20px #cd5dff)}
+.copy{position:absolute;left:18px;right:18px;bottom:20px;z-index:1}
+.copy small{color:#e4a9ff}
+.copy h1{font-size:35px;margin:8px 0}
+.copy p{color:#ddd;margin:5px 0 14px}
+.primary{background:linear-gradient(90deg,#8b00ff,#d42dff);border:0;border-radius:12px;padding:12px 18px;color:white;font-weight:bold}
+h2{font-size:18px;margin:24px 0 12px}
+.row{display:flex;gap:11px;overflow-x:auto;padding-bottom:5px}
+.poster{flex:0 0 125px;width:125px;height:175px;position:relative;overflow:hidden;border:1px solid #ffffff30;border-radius:14px;color:white;text-align:left;background:#27204a}
+.poster:after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,#080812)}
+.poster .emoji{position:absolute;left:0;right:0;top:25px;text-align:center;font-size:48px}
+.poster b,.poster small{position:absolute;left:9px;z-index:1}
+.poster b{bottom:27px}
+.poster small{bottom:9px;color:#ddd}
+.p1{background:linear-gradient(145deg,#193b74,#812b89)}
+.p2{background:linear-gradient(145deg,#783d55,#201747)}
+.p3{background:linear-gradient(145deg,#087282,#192e6b)}
+.p4{background:linear-gradient(145deg,#9a4629,#38164f)}
+.p5{background:linear-gradient(145deg,#167259,#173d65)}
+.p6{background:linear-gradient(145deg,#404790,#791e70)}
+.categories{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.category{background:#151525;border:1px solid #302d48;border-radius:13px;padding:13px 4px;color:white;font-size:12px}
+.category span{display:block;font-size:23px;margin-bottom:5px}
+.searchbox{width:100%;padding:13px;border-radius:12px;background:#171727;color:white;border:1px solid #36314b}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.chip{background:#171727;color:white;border:1px solid #39344e;border-radius:20px;padding:8px 12px}
+.result{width:100%;display:flex;align-items:center;gap:12px;text-align:left;color:white;background:#141421;border:1px solid #29283c;border-radius:13px;padding:8px;margin:8px 0}
+.mini{width:62px;height:72px;border-radius:9px;display:grid;place-items:center;font-size:30px}
+.result small{display:block;color:#aaa;margin-top:5px}
+.result strong:last-child{margin-left:auto;color:#ffd44d}
+.cover{height:260px;border-radius:18px;display:grid;place-items:center;font-size:90px}
+.tags{color:#d8cde8;margin:10px 0}
+.description{color:#d6d3df;line-height:1.5}
+.actions{display:flex;gap:9px;margin:15px 0}
+.actions button{flex:1}
+.secondary{background:#151525;color:white;border:1px solid #62577e;border-radius:12px;padding:11px}
+.video{height:230px;border-radius:16px;display:grid;place-items:center;font-size:55px;background:linear-gradient(140deg,#173659,#57216b,#101020)}
+.note{color:#bbb;text-align:center;font-size:13px}
+.library{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.library .poster{width:100%;height:155px;min-width:0}
+.profile{text-align:center;padding:25px 12px;border-radius:18px;background:linear-gradient(#45156b,#171421);border:1px solid #63318a}
+.avatar{font-size:55px}
+.profile p{color:#bbb}
+.menu{background:#141421;border-radius:14px;margin-top:14px;padding:14px}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(430px,100%);display:grid;grid-template-columns:repeat(4,1fr);background:#0c0b17;border-top:1px solid #39304e;padding:10px 4px}
+nav button{background:none;border:0;color:#aaa;font-size:11px}
+nav button span{display:block;font-size:20px;margin-bottom:3px}
+nav button.active{color:#d34dff}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header>
+  <div class="brand">▶ NOMUNA<br><span>FLIX</span></div>
+  <button class="icon" onclick="go('search')">⌕</button>
+</header>
+
+<main>
+<section class="screen active" id="home">
+  <div class="hero">
+    <div class="planet">🪐</div>
+    <div class="copy">
+      <small>NOMUNA ORIGINAL · ২০২৫</small>
+      <h1>তারার ওপারে</h1>
+      <p>এক অজানা যাত্রা, বদলে দেবে সবকিছু।</p>
+      <button class="primary" onclick="play(0)">▶ এখন দেখুন</button>
+    </div>
+  </div>
+
+  <h2>ট্রেন্ডিং এখন</h2>
+  <div class="row" id="trending"></div>
+
+  <h2>বিভাগ দেখুন</h2>
+  <div class="categories">
+    <button class="category" onclick="setFilter('সিনেমা')"><span>🎬</span>সিনেমা</button>
+    <button class="category" onclick="setFilter('সিরিজ')"><span>📺</span>সিরিজ</button>
+    <button class="category" onclick="setFilter('ড্রামা')"><span>🎭</span>ড্রামা</button>
+    <button class="category" onclick="setFilter('ডকুমেন্টারি')"><span>🌍</span>ডকু</button>
+  </div>
+</section>
+
+<section class="screen" id="search">
+  <h2>ভিডিও খুঁজুন</h2>
+  <input class="searchbox" id="q" placeholder="নাম বা বিভাগ লিখুন...">
+  <div class="chips">
+    <button class="chip" onclick="setFilter('ড্রামা')">🎭 ড্রামা</button>
+    <button class="chip" onclick="setFilter('বিজ্ঞান কল্পকাহিনি')">✨ কল্পকাহিনি</button>
+    <button class="chip" onclick="setFilter('')">সব ভিডিও</button>
+  </div>
+  <div id="results"></div>
+</section>
+
+<section class="screen" id="detail">
+  <button class="icon" onclick="go(previous)">‹ ফিরে যান</button>
+  <div class="cover p1" id="cover">🪐</div>
+  <h1 id="title"></h1>
+  <div class="tags" id="meta"></div>
+  <p class="description" id="desc"></p>
+  <div class="actions">
+    <button class="primary" onclick="play(current.id)">▶ চালান</button>
+    <button class="secondary" id="saveBtn" onclick="saveMovie()">＋ তালিকায় রাখুন</button>
+  </div>
+  <p class="note">ভিডিও পরে যোগ করা হবে।</p>
+</section>
+
+<section class="screen" id="player">
+  <button class="icon" onclick="go('detail')">‹ ফিরে যান</button>
+  <h2 id="playingTitle"></h2>
+  <div class="video">▶</div>
+  <p class="note">এটি শুধু প্লেয়ারের নমুনা—এখানে এখনো ভিডিও নেই।</p>
+</section>
+
+<section class="screen" id="library">
+  <h2>আমার লাইব্রেরি</h2>
+  <div class="library" id="saved"></div>
+  <p class="note">এগুলো নমুনা ভিডিও।</p>
+</section>
+
+<section class="screen" id="profile">
+  <div class="profile">
+    <div class="avatar">✦</div>
+    <h2>নমুনা ব্যবহারকারী</h2>
+    <p>@nomunaflix</p>
+  </div>
+  <div class="menu">⚙ সেটিংস<br><br>♡ আমার তালিকা<br><br>ⓘ NOMUNA FLIX সম্পর্কে</div>
+</section>
+</main>
+
+<nav id="nav">
+  <button class="active" data-screen="home" onclick="go('home')"><span>⌂</span>হোম</button>
+  <button data-screen="search" onclick="go('search')"><span>⌕</span>খোঁজ</button>
+  <button data-screen="library" onclick="go('library')"><span>▣</span>লাইব্রেরি</button>
+  <button data-screen="profile" onclick="go('profile')"><span>◉</span>প্রোফাইল</button>
+</nav>
+
+</div>
+
+<script>
+const movies=[
+ {id:0,title:"তারার ওপারে",type:"সিনেমা",genre:"বিজ্ঞান কল্পকাহিনি",year:"২০২৫",rating:"৮.৭",emoji:"🪐",art:"p1",desc:"মহাকাশে একটি অজানা সংকেত খুঁজতে গিয়ে অভিযাত্রীরা আবিষ্কার করে নতুন রহস্য।"},
+ {id:1,title:"শেষ স্টেশন",type:"সিরিজ",genre:"ড্রামা",year:"২০২৪",rating:"৮.৪",emoji:"🚉",art:"p2",desc:"একটি ছোট শহরের স্টেশন ও সেখানকার মানুষদের নিয়ে কাল্পনিক গল্প।"},
+ {id:2,title:"নীল গ্রহ",type:"ডকুমেন্টারি",genre:"প্রকৃতি",year:"২০২৫",rating:"৮.৯",emoji:"🌊",art:"p3",desc:"সমুদ্রের গভীর জগত নিয়ে নমুনা তথ্যচিত্র।"},
+ {id:3,title:"রাতের শহর",type:"সিনেমা",genre:"থ্রিলার",year:"২০২৩",rating:"৭.৮",emoji:"🌃",art:"p4",desc:"এক রাতের মধ্যে বদলে যাওয়া শহরের একটি রহস্যময় গল্প।"},
+ {id:4,title:"পাহাড়ের ডাক",type:"ডকুমেন্টারি",genre:"অ্যাডভেঞ্চার",year:"২০২৪",rating:"৮.২",emoji:"🏔️",art:"p5",desc:"পাহাড় ও প্রকৃতির সৌন্দর্য নিয়ে ছোট তথ্যচিত্র।"},
+ {id:5,title:"বৃষ্টির পরে",type:"সিনেমা",genre:"ড্রামা",year:"২০২২",rating:"৮.১",emoji:"🌧️",art:"p6",desc:"নতুন করে জীবন শুরু করার সাহস নিয়ে একটি কাল্পনিক গল্প।"}
+];
+
+let current=movies[0];
+let previous="home";
+let filter="";
+let savedMovies=new Set([1,2]);
+
+function card(m){
+ return `<button class="poster ${m.art}" onclick="openDetail(${m.id})">
+   <span class="emoji">${m.emoji}</span><b>${m.title}</b>
+   <small>★ ${m.rating} · ${m.year}</small></button>`;
+}
+
+document.getElementById("trending").innerHTML=movies.map(card).join("");
+
+function go(id){
+ document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id===id));
+ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.screen===id));
+ document.getElementById("nav").style.display=(id==="detail"||id==="player")?"none":"grid";
+ if(id==="library") renderSaved();
+ if(id==="search") renderResults();
+ window.scrollTo(0,0);
+}
+
+function openDetail(id){
+ previous=document.querySelector(".screen.active").id;
+ current=movies.find(m=>m.id===id);
+ document.getElementById("cover").className="cover "+current.art;
+ document.getElementById("cover").textContent=current.emoji;
+ document.getElementById("title").textContent=current.title;
+ document.getElementById("meta").textContent="★ "+current.rating+" · "+current.year+" · "+current.type+" · "+current.genre;
+ document.getElementById("desc").textContent=current.desc;
+ document.getElementById("saveBtn").textContent=savedMovies.has(id)?"✓ তালিকায় আছে":"＋ তালিকায় রাখুন";
+ go("detail");
+}
+
+function play(id){
+ current=movies.find(m=>m.id===id);
+ document.getElementById("playingTitle").textContent=current.title;
+ go("player");
+}
+
+function saveMovie(){
+ if(savedMovies.has(current.id)) savedMovies.delete(current.id);
+ else savedMovies.add(current.id);
+ document.getElementById("saveBtn").textContent=savedMovies.has(current.id)?"✓ তালিকায় আছে":"＋ তালিকায় রাখুন";
+}
+
+function renderResults(){
+ const q=document.getElementById("q").value.toLowerCase();
+ const list=movies.filter(m=>
+  (m.title+" "+m.type+" "+m.genre).toLowerCase().includes(q) &&
+  (!filter || m.type===filter || m.genre===filter)
+ );
+ document.getElementById("results").innerHTML=list.map(m=>
+  `<button class="result" onclick="openDetail(${m.id})">
+   <span class="mini ${m.art}">${m.emoji}</span>
+   <span><b>${m.title}</b><small>${m.type} · ${m.year}</small></span>
+   <strong>★ ${m.rating}</strong></button>`
+ ).join("") || "<p class='note'>কোনো ভিডিও পাওয়া যায়নি।</p>";
+}
+
+function setFilter(value){
+ filter=value;
+ document.getElementById("q").value="";
+ go("search");
+}
+
+function renderSaved(){
+ document.getElementById("saved").innerHTML=
+  movies.filter(m=>savedMovies.has(m.id)).map(card).join("") ||
+  "<p class='note'>তালিকা এখন খালি।</p>";
+}
+
+document.getElementById("q").addEventListener("input",renderResults);
+</script>
+</body>
+</html>
