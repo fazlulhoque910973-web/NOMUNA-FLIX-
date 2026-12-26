@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NOMUNA FLIX Admin</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#080a12;color:#fff;font-family:Arial,sans-serif}
+main{max-width:520px;margin:auto}
+h1{color:#b88cff}
+section{margin-top:16px;padding:18px;background:#171827;border:1px solid #33334a;border-radius:15px}
+label{display:block;margin:13px 0 6px}
+input,textarea{width:100%;padding:12px;border:1px solid #424258;border-radius:9px;background:#0d0e18;color:white;font-size:16px}
+textarea{min-height:90px}
+input[type=checkbox]{width:auto;padding:0;vertical-align:middle}
+button{width:100%;margin-top:16px;padding:13px;border:0;border-radius:10px;background:#7c3aed;color:white;font-size:16px;font-weight:bold}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.row button{width:auto;margin:0}
+.note{color:#c8c4d7;font-size:14px}
+.status{color:#c4b5fd;min-height:20px}
+#loginBox[hidden],#panel[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>🎬 NOMUNA FLIX</h1>
+<p>কন্ট্রোল প্যানেল</p>
+
+<section id="loginBox">
+<h2>অ্যাডমিন লগইন</h2>
+<form id="loginForm">
+<label>ইমেইল</label>
+<input id="email" type="email" autocomplete="username" required>
+<label>পাসওয়ার্ড</label>
+<input id="password" type="password" autocomplete="current-password" required>
+<button>লগইন</button>
+</form>
+<p id="loginMsg" class="status"></p>
+</section>
+
+<section id="panel" hidden>
+<div class="row">
+<h2>কনটেন্ট যোগ করুন</h2>
+<button type="button" id="logout">লগ আউট</button>
+</div>
+<p class="note">শুধু নিজের বা শেয়ার করার অনুমতি আছে এমন ভিডিও ও পোস্টারের লিংক দিন। এখানে ফাইল আপলোড হয় না।</p>
+
+<form id="movieForm">
+<label>নাম *</label>
+<input id="title" required>
+<label>বর্ণনা</label>
+<textarea id="description"></textarea>
+<label>ক্যাটাগরি</label>
+<input id="category" placeholder="যেমন: বাংলা">
+<label>পোস্টার ছবির লিংক</label>
+<input id="poster" type="url" placeholder="https://...">
+<label>অনুমোদিত ভিডিওর লিংক *</label>
+<input id="video" type="url" placeholder="https://..." required>
+<label><input id="published" type="checkbox"> এখনই প্রকাশ করুন</label>
+<button type="submit">সংরক্ষণ করুন</button>
+</form>
+<p id="saveMsg" class="status"></p>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://qddtviccwuuzkpefxuia.supabase.co";
+const SUPABASE_KEY="sb_publishable_zHQ511tRYijSpVOZoHmR-A_OWbPQmLu";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const loginBox=document.getElementById("loginBox");
+const panel=document.getElementById("panel");
+
+function showPanel(session){
+  loginBox.hidden=!!session;
+  panel.hidden=!session;
+}
+
+document.getElementById("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const msg=document.getElementById("loginMsg");
+  msg.textContent="লগইন হচ্ছে...";
+  const {error}=await db.auth.signInWithPassword({
+    email:document.getElementById("email").value,
+    password:document.getElementById("password").value
+  });
+  msg.textContent=error?"লগইন হয়নি: "+error.message:"";
+});
+
+db.auth.onAuthStateChange((_event,session)=>showPanel(session));
+db.auth.getSession().then(({data})=>showPanel(data.session));
+document.getElementById("logout").addEventListener("click",()=>db.auth.signOut());
+
+document.getElementById("movieForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const msg=document.getElementById("saveMsg");
+  msg.textContent="সংরক্ষণ হচ্ছে...";
+
+  const {error}=await db.from("movies").insert({
+    title:document.getElementById("title").value.trim(),
+    description:document.getElementById("description").value.trim()||null,
+    category:document.getElementById("category").value.trim()||null,
+    poster_url:document.getElementById("poster").value.trim()||null,
+    video_url:document.getElementById("video").value.trim(),
+    published:document.getElementById("published").checked
+  });
+
+  if(error){
+    msg.textContent="সংরক্ষণ হয়নি: "+error.message;
+  }else{
+    e.target.reset();
+    msg.textContent="সফল! তথ্য সংরক্ষিত হয়েছে।";
+  }
+});
+</script>
+</body>
+</html>
