@@ -55,8 +55,12 @@ button{width:100%;margin-top:16px;padding:13px;border:0;border-radius:10px;backg
 <input id="category" placeholder="যেমন: বাংলা">
 <label>পোস্টার ছবির লিংক</label>
 <input id="poster" type="url" placeholder="https://...">
+  <label>পোস্টারের ছবি আপলোড (ঐচ্ছিক)</label>
+<input id="posterFile" type="file" accept="image/jpeg,image/png,image/webp">
 <label>অনুমোদিত ভিডিওর লিংক *</label>
-<input id="video" type="url" placeholder="https://..." required>
+<input id="video" type="url" placeholder="https://...">
+  <label>ভিডিও ফাইল আপলোড (সর্বোচ্চ ৫০ MB)</label>
+<input id="videoFile" type="file" accept="video/mp4,video/webm,video/ogg">
 <label><input id="published" type="checkbox"> এখনই প্রকাশ করুন</label>
 <button type="submit">সংরক্ষণ করুন</button>
 </form>
@@ -93,7 +97,7 @@ db.auth.onAuthStateChange((_event,session)=>showPanel(session));
 db.auth.getSession().then(({data})=>showPanel(data.session));
 document.getElementById("logout").addEventListener("click",()=>db.auth.signOut());
 
-document.getElementById("movieForm").addEventListener("submit",async e=>{
+document.getElementById("movieForm").addEventListener("oldsubmit",async e=>{
   e.preventDefault();
   const msg=document.getElementById("saveMsg");
   msg.textContent="সংরক্ষণ হচ্ছে...";
@@ -115,5 +119,128 @@ document.getElementById("movieForm").addEventListener("submit",async e=>{
   }
 });
 </script>
+  <script>
+const MAX_VIDEO = 50 * 1024 * 1024;
+const form = document.getElementById("movieForm");
+const saveMsg = document.getElementById("saveMsg");
+document.querySelector("#panel .note").textContent =
+  "শুধু নিজের বা অনুমতিপ্রাপ্ত পোস্টার ও ভিডিও দিন। ভিডিও সর্বোচ্চ ৫০ MB।";
+
+const listBox = document.createElement("div");
+listBox.style.cssText = "margin-top:24px;border-top:1px solid #33334a;padding-top:10px";
+listBox.innerHTML =
+  '<div class="row"><h2>আমার কনটেন্ট</h2><button type="button" id="reloadList">রিফ্রেশ</button></div>' +
+  '<div id="movieList" class="note">লোড হচ্ছে...</div>';
+panel.appendChild(listBox);
+document.getElementById("reloadList").onclick = () => loadList();
+
+async function uploadFile(bucket, file) {
+  const ext = (file.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const path = Date.now() + "-" + Math.random().toString(36).slice(2) + "." + ext;
+  const { error } = await db.storage.from(bucket).upload(path, file, {
+    contentType: file.type, upsert: false
+  });
+  if (error) throw error;
+  return { path: path, url: db.storage.from(bucket).getPublicUrl(path).data.publicUrl };
+}
+
+function storagePath(bucket, url) {
+  const start = SUPABASE_URL + "/storage/v1/object/public/" + bucket + "/";
+  if (!url || !url.startsWith(start)) return "";
+  return decodeURIComponent(url.slice(start.length));
+}
+
+form.addEventListener("submit", async e => {
+  e.preventDefault();
+  const btn = form.querySelector('button[type="submit"]');
+  const posterFile = document.getElementById("posterFile").files[0];
+  const videoFile = document.getElementById("videoFile").files[0];
+  let posterUrl = document.getElementById("poster").value.trim();
+  let videoUrl = document.getElementById("video").value.trim();
+
+  if (!videoFile && !videoUrl) { saveMsg.textContent = "ভিডিও ফাইল বা ভিডিও লিংক দিন।"; return; }
+  if (videoFile && videoFile.size > MAX_VIDEO) {
+    saveMsg.textContent = "ভিডিওটি ৫০ MB-এর বেশি। ফ্রি ব্যবস্থায় এটি আপলোড হবে না।"; return;
+  }
+
+  btn.disabled = true;
+  const uploaded = [];
+  try {
+    if (posterFile) {
+      saveMsg.textContent = "পোস্টার আপলোড হচ্ছে...";
+      const r = await uploadFile("posters", posterFile);
+      uploaded.push(["posters", r.path]); posterUrl = r.url;
+    }
+    if (videoFile) {
+      saveMsg.textContent = "ভিডিও আপলোড হচ্ছে... পেজ বন্ধ করবেন না।";
+      const r = await uploadFile("videos", videoFile);
+      uploaded.push(["videos", r.path]); videoUrl = r.url;
+    }
+    saveMsg.textContent = "সংরক্ষণ হচ্ছে...";
+    const { error } = await db.from("movies").insert({
+      title: document.getElementById("title").value.trim(),
+      description: document.getElementById("description").value.trim() || null,
+      category: document.getElementById("category").value.trim() || null,
+      poster_url: posterUrl || null,
+      video_url: videoUrl,
+      published: document.getElementById("published").checked
+    });
+    if (error) throw error;
+    form.reset();
+    saveMsg.textContent = "সফল! কনটেন্ট সংরক্ষিত হয়েছে।";
+    loadList();
+  } catch (err) {
+    for (const [bucket, path] of uploaded) await db.storage.from(bucket).remove([path]);
+    saveMsg.textContent = "সংরক্ষণ হয়নি: " + err.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+async function loadList() {
+  const box = document.getElementById("movieList");
+  box.textContent = "লোড হচ্ছে...";
+  const { data, error } = await db.from("movies")
+    .select("id,title,category,published,poster_url,video_url,created_at")
+    .order("created_at", { ascending: false });
+  if (error) { box.textContent = "তালিকা লোড হয়নি: " + error.message; return; }
+  box.innerHTML = "";
+  if (!data.length) { box.textContent = "এখনো কোনো কনটেন্ট নেই।"; return; }
+  data.forEach(m => {
+    const item = document.createElement("div");
+    item.style.cssText = "padding:12px 0;border-top:1px solid #33334a";
+    const t = document.createElement("b");
+    t.textContent = m.title || "নাম নেই";
+    const info = document.createElement("div");
+    info.className = "note";
+    info.textContent = (m.published ? "✅ প্রকাশিত" : "⏸ অপ্রকাশিত") + " · " + (m.category || "অন্যান্য");
+    const del = document.createElement("button");
+    del.type = "button";
+    del.textContent = "ডিলিট";
+    del.style.background = "#b91c1c";
+    del.onclick = () => deleteMovie(m, del);
+    item.append(t, info, del);
+    box.appendChild(item);
+  });
+}
+
+async function deleteMovie(m, btn) {
+  if (!confirm('"' + (m.title || "") + '" ডিলিট করবেন? এটা আর ফেরত আনা যাবে না।')) return;
+  btn.disabled = true;
+  btn.textContent = "ডিলিট হচ্ছে...";
+  const { error } = await db.from("movies").delete().eq("id", m.id);
+  if (error) {
+    alert("ডিলিট হয়নি: " + error.message);
+    btn.disabled = false; btn.textContent = "ডিলিট"; return;
+  }
+  for (const [bucket, url] of [["posters", m.poster_url], ["videos", m.video_url]]) {
+    const p = storagePath(bucket, url);
+    if (p) await db.storage.from(bucket).remove([p]);
+  }
+  loadList();
+}
+
+db.auth.onAuthStateChange((_e, s) => { if (s) setTimeout(loadList, 0); });
+  </script>
 </body>
 </html>
